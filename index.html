@@ -137,6 +137,20 @@ html[lang="zh"] .nudge{font-size:14px}
 .ta-in p{margin:0 0 10px}
 .ta-row{border-top:1px solid var(--line);padding:10px 0}
 .ta-row > b{display:block;font-weight:500;margin-bottom:5px}
+.glance{border:1px solid var(--line);border-radius:4px;padding:12px 12px 10px;margin:14px 0}
+.glance h3{margin:0 0 8px;font-size:1.05em}
+.glance.both{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.glance-flag{margin:0 0 10px;color:var(--amber);font-weight:600}
+.glance-grid{display:grid;grid-template-columns:minmax(72px,.8fr) 1fr 1fr;gap:6px 8px;align-items:start}
+.glance-grid .gh{font-size:.78em;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding-left:8px}
+.glance-grid .gh.gb{color:var(--ink);border-left:3px solid var(--ink)}
+.glance-grid .gh.gf{color:var(--fus);border-left:3px solid var(--fus)}
+.glance-grid .gc{font-size:.85em;color:var(--muted);padding-top:2px}
+.glance-grid .gv{padding:4px 0 6px 8px;border-left:3px solid;line-height:1.35}
+.glance-grid .gv.gb{border-color:var(--ink)} .glance-grid .gv.gf{border-color:var(--fus)}
+.glance-note{margin:10px 0 0;font-size:.9em;color:var(--muted)}
+.glance-more{white-space:nowrap}
+@media(max-width:380px){.glance-grid{grid-template-columns:1fr 1fr}.glance-grid .gc{grid-column:1/-1;padding-top:6px}.glance-grid>div:first-child{display:none}}
 .ta-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ta-two div{padding-left:8px}
 .ta-two .tb{border-left:3px solid var(--ink)} .ta-two .tf{border-left:3px solid var(--fus)}
@@ -1519,6 +1533,10 @@ function renderTriage(){
 
   var h = "<h2>" + esc(T(STR.t_triage)) + "</h2><p class='lede'>" + esc(T(STR.l_triage)) + "</p>";
   h += plate();
+  /* Dieback and Fusarium look alike: show the four clearest differences up front, and flag when the ticks
+     point to both (the full side-by-side comparison then opens further down). */
+  var bothBF = sc.b > 0 && sc.f > 0 && ["b", "f"].indexOf(order[0].k) > -1 && ["b", "f"].indexOf(order[1].k) > -1;
+  h += glanceBF(bothBF);
   h += "<div class='gauge'>";
   h += PATH.map(function(q){
     var w = top > 0 ? Math.round((sc[q.k] / top) * 100) : 0;
@@ -1575,7 +1593,7 @@ function renderTriage(){
   }
   h += '<button class="reset" type="button" id="reset">' + esc(T(STR.reset)) + "</button>";
   h += renderHelper();
-  h += tellApart();
+  h += tellApart(bothBF);
   if (mixed) h += mixedCard(mixed);
   document.getElementById("s-triage").innerHTML = h;
 }
@@ -1625,9 +1643,38 @@ var TA_ROWS = [
     f:["粉白、粉红或橙色粉状霉层","White, pink or orange powdery mould","Kulapuk berdebu putih, merah jambu atau jingga"],
     s:["一般真菌学。榴莲研究都没有报告这一点，所以没看到并不能排除镰刀菌。","General mycology. The durian studies did not report it, so not seeing it does not rule Fusarium out.","Mikologi umum. Kajian durian tidak melaporkannya, jadi tidak nampak bukan bermakna bukan Fusarium."] }
 ];
-function tellApart(){
+var GLANCE_BF = [
+  { c:["枯叶","Dead leaves","Daun mati"],
+    b:["挂在枝上不掉","Stay hanging on the branch","Kekal tergantung pada dahan"],
+    f:["受害枝条的叶子 5–7 天内黄落","On affected branches, turn yellow and fall in 5–7 days","Pada dahan yang dijangkiti, menguning dan gugur dalam 5–7 hari"] },
+  { c:["放大镜看枯死的树皮","Hand lens on dead bark","Kanta pembesar pada kulit mati"],
+    b:["针尖黑点，抹不掉","Pinhead black dots that won't rub off","Bintik hitam halus yang tidak tanggal"],
+    f:["没有黑点；可能有粉白至橙色霉层，一抹就散","No black dots; maybe white-to-orange mould that smears","Tiada bintik hitam; mungkin kulapuk putih hingga jingga yang mudah tercalit"] },
+  { c:["从哪里开始","Where it starts","Di mana bermula"],
+    b:["修剪伤口、断枝、日灼树皮","Pruning cuts, broken branches, sunburnt bark","Luka pangkasan, dahan patah, kulit terbakar matahari"],
+    f:["枝杈、枝条、树干，常有小蠹针孔","Forks, branches, trunk — often with pinhole-borer holes","Cabang, dahan, batang — selalunya dengan lubang kumbang"] },
+  { c:["流出的液体","Ooze","Lelehan"],
+    b:["没有报告","Not reported","Tidak dilaporkan"],
+    f:["黏稠、黄褐色","Sticky, yellow-brown","Melekit, kuning perang"] }
+];
+function glanceBF(both){
   var A = function(a){ return esc(P(a[0], a[1], a[2])); };
-  var h = "<details class='ta'><summary>" + esc(P("回枯还是镰刀菌？怎么分", "Dieback or Fusarium? How to tell", "Mati rosot atau Fusarium? Cara membezakan")) +
+  var lb = esc(P("回枯", "Dieback", "Mati rosot")), lf = esc(P("镰刀菌", "Fusarium", "Fusarium"));
+  var h = "<div class='glance" + (both ? " both" : "") + "'><h3>" + esc(P("回枯还是镰刀菌？一眼看区别", "Dieback or Fusarium? The difference at a glance", "Mati rosot atau Fusarium? Beza sekilas pandang")) + "</h3>";
+  if (both) h += "<p class='glance-flag'>" + esc(P("你勾选的症状同时指向两者——对照下面四点，找两点以上相符的。", "Your ticks point to both — check these four and look for two or more that agree.", "Tanda yang anda pilih menunjuk kepada kedua-duanya — semak empat perkara ini dan cari dua atau lebih yang sepadan.")) + "</p>";
+  h += "<div class='glance-grid'><div></div><div class='gh gb'>" + lb + "</div><div class='gh gf'>" + lf + "</div>" +
+    GLANCE_BF.map(function(r){ return "<div class='gc'>" + A(r.c) + "</div><div class='gv gb'>" + A(r.b) + "</div><div class='gv gf'>" + A(r.f) + "</div>"; }).join("") + "</div>";
+  h += "<p class='glance-note'>" + esc(P("两者都是真菌，都让枝条枯死；镰刀菌先杀枝条，树势逐渐衰退。湿的溃疡、铁锈色流胶是疫霉，要先排除。", "Both are fungi that kill branches; Fusarium kills branches first and the tree declines gradually. A wet canker with rust-coloured ooze is Phytophthora — rule that out first.", "Kedua-duanya kulat yang mematikan dahan; Fusarium mematikan dahan dahulu dan pokok merosot secara beransur-ansur. Kanker basah dengan lelehan warna karat ialah Phytophthora — tolak kemungkinan itu dahulu.")) +
+    " <a href='#ta' class='glance-more'>" + esc(P("看完整对照（6 项＋袋子测试）↓", "Full comparison (6 checks + bag test) ↓", "Perbandingan penuh (6 semakan + ujian beg) ↓")) + "</a></p></div>";
+  return h;
+}
+document.addEventListener("click", function(e){
+  var a = e.target.closest && e.target.closest(".glance-more"); if (!a) return;
+  e.preventDefault(); var d = document.getElementById("ta"); if (d) { d.open = true; d.scrollIntoView({behavior:"smooth", block:"start"}); }
+});
+function tellApart(open){
+  var A = function(a){ return esc(P(a[0], a[1], a[2])); };
+  var h = "<details class='ta' id='ta'" + (open ? " open" : "") + "><summary>" + esc(P("回枯还是镰刀菌？怎么分", "Dieback or Fusarium? How to tell", "Mati rosot atau Fusarium? Cara membezakan")) +
     "<small>" + esc(P("6 个检查、一个袋子测试，以及两种情况的做法", "6 checks, a bag test, and what to do either way", "6 semakan, ujian beg, dan apa perlu dibuat")) + "</small></summary><div class='ta-in'>";
   h += "<p>" + esc(P("两者都是会让枝条枯死的真菌，泰国东部的研究证实两者都会引起榴莲茎腐 [1]。下面任何一条单独都不能定案，要找两条以上相符的。",
     "Both are true fungi that kill branches, and in Eastern Thailand both were shown to cause durian stem rot [1]. No single check below is proof. Look for two or more that agree.",
@@ -1649,7 +1696,7 @@ function tellApart(){
       "Hanya makmal yang boleh pasti: penyelidik Thailand mengkultur kulat itu dan memeriksa DNAnya [1]. Tanya pejabat Jabatan Pertanian negeri anda sama ada mereka menerima sampel tumbuhan.")) + "</p></div>";
   h += "<div class='ta-box'><b>" + esc(P("不管是哪一种，前几步都一样", "Either way, the first steps are the same", "Apa pun jenisnya, langkah pertama sama")) + "</b><ul>" +
     [["剪到健康木质部，剪下的烧掉，切口当天涂木霉膏封好。", "Cut back to healthy wood, burn the prunings, and seal the cuts the same day with Trichoderma paste.", "Potong hingga kayu sihat, bakar sisa pangkasan, dan tutup luka pada hari yang sama dengan pes Trichoderma."],
-     ["如果是镰刀菌：还要处理小蠹，被蛀的枯木也要烧掉。榴莲上还没有针对镰刀菌试验过的药。", "If it is Fusarium: also deal with the pinhole borers and burn bored dead wood. No spray has been tested against Fusarium on durian.", "Jika Fusarium: kawal juga kumbang lubang jarum dan bakar kayu mati yang dikorek. Belum ada semburan yang diuji terhadap Fusarium pada durian."],
+     ["如果是镰刀菌：还要处理小蠹，被蛀的枯木也要烧掉；趁病斑还小及早剪掉受害枝条。榴莲上的用药证据很少：戊唑醇、咯菌腈只在实验室里对根腐菌株有效 [5]，海南一季枯草芽孢杆菌试验减慢了病斑 [3]。", "If it is Fusarium: also deal with the pinhole borers and burn bored dead wood; cut affected branches out early, while lesions are small. Spray evidence on durian is thin: tebuconazole and fludioxonil worked only in laboratory tests on root-rot isolates [5], and one season of Bacillus subtilis in Hainan slowed lesions [3].", "Jika Fusarium: kawal juga kumbang lubang jarum dan bakar kayu mati yang dikorek; potong dahan yang dijangkiti awal, semasa lesi masih kecil. Bukti semburan pada durian masih sedikit: tebuconazole dan fludioxonil berkesan hanya dalam ujian makmal pada isolat reput akar [5], dan satu musim Bacillus subtilis di Hainan melambatkan lesi [3]."],
      ["如果是回枯：切口涂杀菌剂（三唑类、铜剂）在其他作物上有证据。", "If it is dieback: fungicide paint on the cuts (triazoles, copper) has evidence from other crops.", "Jika mati rosot: racun kulat yang disapu pada luka (triazol, kuprum) ada bukti daripada tanaman lain."]]
     .map(function(x){ return "<li>" + A(x) + "</li>"; }).join("") + "</ul></div>";
   h += "<div class='ta-src'><b>" + esc(P("本卡片的出处", "Sources for this card", "Sumber kad ini")) + "</b><ol>" +
